@@ -1,19 +1,37 @@
 import store from './store';
 import { login, logout } from '../Actions/userActions';
-import { addOrder, deleteOrder } from '../Actions/entitiesActions';
+import {
+  setOrders,
+  addOrder,
+  updateOrder,
+  deleteOrder,
+  deleteOrders,
+} from '../Actions/entitiesActions';
 import OrderData from '../Data/OrderData';
 
 // Обёртка над Redux в стиле TodosStore из vscode-react-sample:
 // add / remove / getAll / subscribe
 class AppStore {
-  addOrder(fromCity, toCity, recipient, weight, status) {
-    const order = new OrderData(fromCity, toCity, recipient, weight, status);
+  setOrders(orders) {
+    store.dispatch(setOrders(orders));
+  }
+
+  addOrder(fromCity, toCity, recipient, weight, status, cost) {
+    const order = new OrderData(fromCity, toCity, recipient, weight, status, cost);
     store.dispatch(addOrder(order));
     return order.id;
   }
 
+  updateOrder(order) {
+    store.dispatch(updateOrder(order));
+  }
+
   removeOrder(order) {
     store.dispatch(deleteOrder(order.id));
+  }
+
+  removeOrders(ids) {
+    store.dispatch(deleteOrders(ids));
   }
 
   login(user) {

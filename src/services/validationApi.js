@@ -13,6 +13,8 @@ export function fetchValidationRules() {
         ],
         minWeight: 0.1,
         maxWeight: 50,
+        minCost: 100,
+        maxCost: 50000,
         statuses: ['На складе', 'В пути', 'Доставлен'],
         recipientPattern: /^[А-Яа-яЁёA-Za-z.\-\s]{3,}$/,
       });

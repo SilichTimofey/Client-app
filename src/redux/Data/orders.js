@@ -1,4 +1,4 @@
-// Начальный список заказов доставки
+// Начальный список заказов доставки (имитация ответа сервера)
 const orders = [
   {
     id: 1,
@@ -7,7 +7,9 @@ const orders = [
     toCity: 'Казань',
     recipient: 'Петров А.С.',
     weight: 2.5,
+    cost: 1200,
     status: 'В пути',
+    createdAt: '2026-03-01',
   },
   {
     id: 2,
@@ -16,7 +18,9 @@ const orders = [
     toCity: 'Москва',
     recipient: 'Сидорова М.И.',
     weight: 1.2,
+    cost: 850,
     status: 'На складе',
+    createdAt: '2026-03-05',
   },
   {
     id: 3,
@@ -25,7 +29,53 @@ const orders = [
     toCity: 'Екатеринбург',
     recipient: 'Козлов Д.В.',
     weight: 5.0,
+    cost: 2100,
     status: 'Доставлен',
+    createdAt: '2026-02-20',
+  },
+  {
+    id: 4,
+    trackNumber: 'TRK-1004',
+    fromCity: 'Казань',
+    toCity: 'Нижний Новгород',
+    recipient: 'Иванова Е.П.',
+    weight: 3.4,
+    cost: 1500,
+    status: 'В пути',
+    createdAt: '2026-03-08',
+  },
+  {
+    id: 5,
+    trackNumber: 'TRK-1005',
+    fromCity: 'Екатеринбург',
+    toCity: 'Москва',
+    recipient: 'Смирнов И.К.',
+    weight: 8.1,
+    cost: 3200,
+    status: 'На складе',
+    createdAt: '2026-02-28',
+  },
+  {
+    id: 6,
+    trackNumber: 'TRK-1006',
+    fromCity: 'Москва',
+    toCity: 'Санкт-Петербург',
+    recipient: 'Орлова Н.А.',
+    weight: 0.8,
+    cost: 650,
+    status: 'Доставлен',
+    createdAt: '2026-03-10',
+  },
+  {
+    id: 7,
+    trackNumber: 'TRK-1007',
+    fromCity: 'Нижний Новгород',
+    toCity: 'Казань',
+    recipient: 'Волков П.Р.',
+    weight: 12.0,
+    cost: 4100,
+    status: 'В пути',
+    createdAt: '2026-03-02',
   },
 ];
 

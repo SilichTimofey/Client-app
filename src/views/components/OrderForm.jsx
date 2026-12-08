@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFormik } from 'formik';
 import {
   Box,
@@ -14,6 +14,8 @@ import {
   ListItem,
   ListItemText,
   CircularProgress,
+  Paper,
+  Alert,
 } from '@mui/material';
 import appStore from '../../redux/store/appStore';
 import { fetchValidationRules } from '../../services/validationApi';
@@ -23,20 +25,43 @@ const emptyValues = {
   toCity: '',
   recipient: '',
   weight: '',
+  cost: '',
   status: 'На складе',
+  createdAt: '',
 };
 
-function OrderForm() {
+function buildValues(order) {
+  if (!order) return emptyValues;
+  return {
+    fromCity: order.fromCity,
+    toCity: order.toCity,
+    recipient: order.recipient,
+    weight: String(order.weight),
+    cost: String(order.cost ?? ''),
+    status: order.status,
+    createdAt: order.createdAt || '',
+  };
+}
+
+function OrderForm({ editingOrder, onCancelEdit }) {
   const [rules, setRules] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogErrors, setDialogErrors] = useState([]);
+  const formRef = useRef(null);
 
   useEffect(() => {
     fetchValidationRules().then(setRules);
   }, []);
 
+  // При нажатии «Изменить» поднимаем форму в видимую область
+  useEffect(() => {
+    if (editingOrder && formRef.current) {
+      formRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [editingOrder]);
+
   const formik = useFormik({
-    initialValues: emptyValues,
+    initialValues: buildValues(editingOrder),
     enableReinitialize: true,
     validate: (values) => {
       const errors = {};
@@ -69,21 +94,51 @@ function OrderForm() {
         errors.weight = `Вес должен быть от ${rules.minWeight} до ${rules.maxWeight} кг`;
       }
 
+      const cost = Number(values.cost);
+      if (values.cost === '' || Number.isNaN(cost)) {
+        errors.cost = 'Укажите стоимость';
+      } else if (cost < rules.minCost || cost > rules.maxCost) {
+        errors.cost = `Стоимость должна быть от ${rules.minCost} до ${rules.maxCost} ₽`;
+      }
+
       if (!rules.statuses.includes(values.status)) {
         errors.status = 'Недопустимый статус';
+      }
+
+      if (editingOrder) {
+        if (!values.createdAt) {
+          errors.createdAt = 'Укажите дату';
+        } else if (!/^\d{4}-\d{2}-\d{2}$/.test(values.createdAt)) {
+          errors.createdAt = 'Формат даты: ГГГГ-ММ-ДД';
+        }
       }
 
       return errors;
     },
     onSubmit: (values, { resetForm }) => {
-      appStore.addOrder(
-        values.fromCity,
-        values.toCity,
-        values.recipient.trim(),
-        values.weight,
-        values.status
-      );
-      resetForm();
+      if (editingOrder) {
+        appStore.updateOrder({
+          ...editingOrder,
+          fromCity: values.fromCity,
+          toCity: values.toCity,
+          recipient: values.recipient.trim(),
+          weight: Number(values.weight),
+          cost: Number(values.cost),
+          status: values.status,
+          createdAt: values.createdAt,
+        });
+        onCancelEdit?.();
+      } else {
+        appStore.addOrder(
+          values.fromCity,
+          values.toCity,
+          values.recipient.trim(),
+          values.weight,
+          values.status,
+          values.cost
+        );
+        resetForm();
+      }
     },
   });
 
@@ -97,7 +152,9 @@ function OrderForm() {
           toCity: true,
           recipient: true,
           weight: true,
+          cost: true,
           status: true,
+          createdAt: true,
         });
         setDialogErrors(messages);
         setDialogOpen(true);
@@ -118,12 +175,36 @@ function OrderForm() {
 
   return (
     <>
-      <Box component="form" onSubmit={handleSubmit} noValidate sx={{ mb: 3 }}>
+      <Paper
+        ref={formRef}
+        component="form"
+        onSubmit={handleSubmit}
+        noValidate
+        elevation={editingOrder ? 4 : 1}
+        sx={{
+          mb: 3,
+          p: 2,
+          border: editingOrder ? '2px solid' : '1px solid',
+          borderColor: editingOrder ? 'primary.main' : 'divider',
+          bgcolor: editingOrder ? 'primary.50' : 'background.paper',
+        }}
+      >
         <Typography variant="h6" gutterBottom>
-          Новый заказ
+          {editingOrder
+            ? `Редактирование ${editingOrder.trackNumber}`
+            : 'Новый заказ'}
         </Typography>
+
+        {editingOrder && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Измените поля и нажмите «Сохранить». Чтобы выйти без изменений — «Отмена».
+          </Alert>
+        )}
+
         <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-          Города и лимиты веса загружаются с сервиса. Вес: {rules.minWeight}–{rules.maxWeight} кг.
+          Города и лимиты загружаются с сервиса. Вес: {rules.minWeight}–{rules.maxWeight} кг,
+          стоимость: {rules.minCost}–{rules.maxCost} ₽. Города отправления и назначения не
+          должны совпадать.
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
           <TextField
@@ -199,6 +280,25 @@ function OrderForm() {
           />
 
           <TextField
+            name="cost"
+            label="Стоимость (₽)"
+            type="number"
+            value={formik.values.cost}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={formik.touched.cost && Boolean(formik.errors.cost)}
+            helperText={formik.touched.cost && formik.errors.cost}
+            required
+            size="small"
+            sx={{ width: 140 }}
+            inputProps={{
+              step: 50,
+              min: rules.minCost,
+              max: rules.maxCost,
+            }}
+          />
+
+          <TextField
             select
             name="status"
             label="Статус"
@@ -217,11 +317,32 @@ function OrderForm() {
             ))}
           </TextField>
 
+          {editingOrder && (
+            <TextField
+              name="createdAt"
+              label="Дата"
+              type="date"
+              value={formik.values.createdAt}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.createdAt && Boolean(formik.errors.createdAt)}
+              helperText={formik.touched.createdAt && formik.errors.createdAt}
+              required
+              size="small"
+              InputLabelProps={{ shrink: true }}
+            />
+          )}
+
           <Button type="submit" variant="contained">
-            Добавить
+            {editingOrder ? 'Сохранить' : 'Добавить'}
           </Button>
+          {editingOrder && (
+            <Button type="button" variant="outlined" onClick={onCancelEdit}>
+              Отмена
+            </Button>
+          )}
         </Box>
-      </Box>
+      </Paper>
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)}>
         <DialogTitle>Ошибки заполнения формы</DialogTitle>
